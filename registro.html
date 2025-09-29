@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Empleados</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <script src="scripts.js"></script>
+    <style>
+        body { font-family: 'Arial', sans-serif; background-color: #f0f4f7; color: #333; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background-color: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15); }
+        h1 { color: #007bff; border-bottom: 4px solid #007bff; padding-bottom: 8px; margin-top: 0; }
+        h2 { color: #28a745; margin-top: 30px; border-bottom: 2px solid #ddd; padding-bottom: 5px; }
+        input[type="text"], input[type="number"], select, input[type="date"] { width: 100%; padding: 10px; margin-top: 5px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #007bff; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; transition: background-color 0.3s; }
+        button:hover { background-color: #0056b3; }
+        
+        /* ESTILOS PARA LA LISTA CON SCROLL */
+        .employee-list { 
+            margin-top: 30px; 
+            border: 1px solid #ddd; 
+            border-radius: 8px; 
+            max-height: 400px; /* Altura máxima antes del scroll */
+            overflow-y: auto;  /* Habilita el desplazamiento vertical */
+        }
+        
+        .employee-header, .employee-row { 
+            display: grid; 
+            grid-template-columns: 2fr 1fr 1fr 1fr 1fr; 
+            padding: 10px; 
+            border-bottom: 1px solid #eee; 
+            align-items: center; 
+        }
+        .employee-header { 
+            font-weight: bold; 
+            background-color: #f5f5f5; 
+            position: sticky; 
+            top: 0; 
+            z-index: 10;
+        }
+        .employee-row:last-child { border-bottom: none; }
+        .delete-btn { background-color: #dc3545; padding: 5px 10px; }
+        .delete-btn:hover { background-color: #c82333; }
+        .input-group { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .import-section { border: 1px dashed #007bff; padding: 15px; border-radius: 8px; margin-bottom: 20px;}
+        .small-text { font-size: 0.9em; color: gray; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="menu.html" style="float: left; margin-right: 10px;">&larr; Volver al Menú</a>
+    <a href="index.html" style="float: right; text-decoration: none; color: #dc3545; font-weight: bold;">[Cerrar Sesión]</a>
+    <h1>👤 Registro y Mantenimiento de Empleados</h1>
+
+    <h2>1. Registrar Nuevo Empleado</h2>
+    <form id="employee-form">
+        <div class="input-group">
+            <div>
+                <label for="nombre">Nombre Completo:</label>
+                <input type="text" id="nombre" required>
+            </div>
+            <div>
+                <label for="cedula">Cédula:</label>
+                <input type="text" id="cedula" required>
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <div>
+                <label for="salarioBase">Salario Base Mensual:</label>
+                <input type="number" id="salarioBase" required min="1300000" value="1300000">
+            </div>
+            <div>
+                <label for="bonificacion">Bonificación Fija Mensual (Constitutiva):</label>
+                <input type="number" id="bonificacion" value="0" min="0">
+            </div>
+        </div>
+
+        <div class="input-group">
+             <div>
+                <label for="fechaIngreso">Fecha de Ingreso:</label>
+                <input type="date" id="fechaIngreso" required>
+            </div>
+            <div>
+                <label for="arlRisk">Nivel de Riesgo ARL:</label>
+                <select id="arlRisk" required>
+                    <option value="0.00522">Clase I (0.522%)</option>
+                    <option value="0.01044">Clase II (1.044%)</option>
+                    <option value="0.02436">Clase III (2.436%)</option>
+                    <option value="0.04350">Clase IV (4.350%)</option>
+                    <option value="0.06960">Clase V (6.960%)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <div>
+                <label for="tipoContrato">Tipo de Contrato:</label>
+                <select id="tipoContrato" required>
+                    <option value="indefinido">Término Indefinido</option>
+                    <option value="termino_fijo">Término Fijo</option>
+                </select>
+            </div>
+            <div>
+                <input type="checkbox" id="salarioIntegral" style="width: auto; margin-right: 10px; margin-top: 30px;">
+                <label for="salarioIntegral" style="display: inline;">**Salario Integral** (Debe ser &ge; 13 SMMLV)</label>
+            </div>
+        </div>
+        
+        <button type="submit">Guardar Empleado</button>
+        <button type="button" onclick="clearData()" style="background-color: #dc3545;">Limpiar Todos los Datos</button>
+    </form>
+
+    <hr style="margin: 40px 0;">
+
+    <h2>2. Lista de Empleados Registrados</h2>
+    
+    <div class="import-section">
+        <h3>Importar / Exportar Base de Datos</h3>
+        <p>Importe archivos: **Excel (.xlsx)**, **CSV (.csv)** o **JSON (.json)**.</p>
+        <p class="small-text">Columnas requeridas para Excel: <strong>nombre, cedula, salarioBase, arlRisk, bonificacion, tipoContrato, salarioIntegral, fechaIngreso</strong>.</p>
+        <div style="display: flex; gap: 15px; align-items: center;">
+            <input type="file" id="import-file" onchange="importData(event)" style="width: auto;">
+            <button onclick="exportData()" style="background-color: #28a745; width: 150px;">Exportar JSON</button>
+        </div>
+    </div>
+    
+    <div class="employee-list" id="employee-list">
+        <p style="padding: 15px;">Cargando empleados...</p>
+    </div>
+</div>
+
+</body>
+</html>
